@@ -667,7 +667,8 @@ const askLink = (threadId: string) => new URL(`/request-for-comment/#ask-${threa
 	   that rather than sitting at 0, or the two would overlap. z-index stays below the header's 100. */
 	.fk-toc {
 		position: sticky;
-		top: var(--header-height);
+		/* + the closure strip's height while it shows (0 otherwise). */
+		top: calc(var(--header-height) + var(--notice-h, 0px));
 		z-index: 60;
 		background: rgba(250, 249, 246, 0.94);
 		backdrop-filter: blur(8px);

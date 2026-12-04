@@ -19,6 +19,7 @@ import CartWidget from "../components/CartWidget.svelte";
 import { whatsapp } from "../lib/whatsapp";
 import { CHECKOUT_ENABLED } from "../lib/shop";
 import { IS_STAGING } from "../lib/env";
+import { closureNotice, closureNoticeKey, closureNoticeBuilt } from "../lib/closure-notice";
 import EmailLink from "../components/EmailLink.svelte";
 import AddressLink from "../components/AddressLink.svelte";
 import NewsletterSignup from "../components/NewsletterSignup.astro";
@@ -326,6 +327,11 @@ const structuredData = {
 	sameAs: socialLinks.map((link) => link.href),
 	taxID: settings.npoNumber,
 };
+
+// The closed-for-the-holidays strip (src/lib/closure-notice.ts). Built only while it can still show.
+const showClosureNotice = closureNoticeBuilt();
+const closureShowFrom = Date.parse(closureNotice.showFrom);
+const closureHideFrom = Date.parse(closureNotice.hideFrom);
 ---
 
 <!doctype html>
@@ -399,8 +405,45 @@ const structuredData = {
 		<!-- End Cloudflare Web Analytics -->
 		{/* The banner photo fades in from its onload handler; with JavaScript off that never runs. !important because Astro places its stylesheets after this tag. */}
 		<noscript><style>.photo-hero .hero-bg.blur-up img { opacity: 1 !important; }</style></noscript>
+		{/* The closure strip: decide before the page paints whether it shows (within its dates, not
+		    closed by this visitor), so it never flashes in or out. The decision is a class on <html>,
+		    which the ClientRouter replaces on every swap - so it is re-applied on astro:after-swap,
+		    before the new page paints. One delegated listener handles the x on every page. Both live
+		    on `document`, which persists across swaps, and this script runs once per full load. */}
+		{showClosureNotice && (
+			<script is:inline define:vars={{ closureShowFrom, closureHideFrom, closureNoticeKey }}>
+				(function () {
+					function dismissed() {
+						try { return localStorage.getItem(closureNoticeKey) === "1"; } catch (e) { return false; }
+					}
+					function apply() {
+						var now = Date.now();
+						var on = now >= closureShowFrom && now < closureHideFrom && !dismissed();
+						document.documentElement.classList.toggle("closure-notice-on", on);
+					}
+					apply();
+					if (window.__closureNotice) return;
+					window.__closureNotice = true;
+					document.addEventListener("astro:after-swap", apply);
+					document.addEventListener("click", function (event) {
+						var button = event.target && event.target.closest && event.target.closest(".closure-notice-close");
+						if (!button) return;
+						try { localStorage.setItem(closureNoticeKey, "1"); } catch (e) {}
+						document.documentElement.classList.remove("closure-notice-on");
+					});
+				})();
+			</script>
+		)}
 	</head>
 	<body>
+		{showClosureNotice && (
+			<aside class="closure-notice" aria-label="Opening times notice">
+				<p>{closureNotice.message}</p>
+				<button type="button" class="closure-notice-close" aria-label="Close this notice">
+					<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
+				</button>
+			</aside>
+		)}
 		{/* Staging only (src/lib/env.ts): a fixed corner label, so the dev branch deploy can't be
 		    mistaken for the live site. Fixed, so it moves no layout. */}
 		{IS_STAGING && (
@@ -729,6 +772,104 @@ const structuredData = {
 				   narrower than 1100px, not just phone widths. */
 				padding-left: var(--space-5);
 				padding-right: var(--space-5);
+			}
+
+
+			/* The closure strip (src/lib/closure-notice.ts). Fixed above the header, which moves down by
+			   its height (--notice-h), as does the page, so every hero and header calculation keyed to
+			   the top of the page still holds. Hidden unless <html> has .closure-notice-on (set before
+			   paint by the inline script in <head>). Fixed height per width, so nothing shifts: one line
+			   from 761px, two below. z-index 99 keeps it under the header, so the cart drawer and the
+			   phone menu (inside the header) cover it when open. Hub purple, white text: 5.53:1. */
+			.closure-notice {
+				display: none;
+			}
+
+			html.closure-notice-on {
+				--notice-h: 40px;
+			}
+
+			html.closure-notice-on body {
+				padding-top: var(--notice-h);
+			}
+
+			html.closure-notice-on .closure-notice {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				gap: var(--space-3);
+				position: fixed;
+				top: 0;
+				left: 0;
+				right: 0;
+				height: var(--notice-h);
+				z-index: 99;
+				padding: 0 calc(44px + var(--space-2));
+				background: var(--hub-purple);
+				color: #fff;
+				font-size: 0.9rem;
+				font-weight: 600;
+				line-height: 1.35;
+				text-align: center;
+			}
+
+			.closure-notice p {
+				margin: 0;
+				text-wrap: balance;
+			}
+
+			.closure-notice-close {
+				position: absolute;
+				right: var(--space-2);
+				top: 50%;
+				transform: translateY(-50%);
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				width: 36px;
+				height: 36px;
+				padding: 0;
+				border: 0;
+				border-radius: 50%;
+				background: transparent;
+				color: inherit;
+				cursor: pointer;
+			}
+
+			.closure-notice-close:hover {
+				background: rgba(255, 255, 255, 0.16);
+			}
+
+			.closure-notice-close:focus-visible {
+				outline: 2px solid #fff;
+				outline-offset: -2px;
+			}
+
+			html.closure-notice-on .site-header {
+				top: var(--notice-h);
+			}
+
+			@media (max-width: 760px) {
+				html.closure-notice-on {
+					--notice-h: 52px;
+				}
+
+				html.closure-notice-on .closure-notice {
+					font-size: 0.85rem;
+					padding: 0 calc(40px + var(--space-2)) 0 var(--space-4);
+				}
+			}
+
+			/* Two lines down to 320px: a touch smaller and tighter on the narrowest phones. */
+			@media (max-width: 400px) {
+				html.closure-notice-on .closure-notice {
+					font-size: 0.8rem;
+					padding: 0 40px 0 var(--space-3);
+				}
+
+				.closure-notice-close {
+					right: var(--space-1);
+				}
 			}
 
 			.site-header {

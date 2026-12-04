@@ -2818,3 +2818,15 @@ Consult these guides before working on related tasks:
 - [Adding or managing content](https://docs.astro.build/en/guides/content-collections/)
 - [Adding styles or using Tailwind](https://docs.astro.build/en/guides/styling/)
 - [Supporting multiple languages](https://docs.astro.build/en/guides/internationalization/)
+
+## The holiday closure strip (4 December 2026)
+Shan asked for a notice that the Hub is closed 11 December - 4 January (Kerry: back on the 4th).
+Built as a slim Hub-purple strip, not a pop-up, with Shan's approved wording. **Everything to change
+is in `src/lib/closure-notice.ts`** (`enabled`, `message`, `showFrom`, `hideFrom`, SA time).
+- Fixed at the top (`z-index: 99`); `html.closure-notice-on` sets `--notice-h` (40px from 761px,
+  52px below), pads the body by it and moves the header down by it, so hero and header maths keyed
+  to the top still hold. The status page's sticky contents bar adds `--notice-h` too.
+- An inline `<head>` script decides before paint (dates, and the `closure-notice-dismissed:<date>`
+  localStorage key) and re-applies on `astro:after-swap`, since the router replaces `<html>`'s
+  attributes. The x is one delegated `document` listener. Hides itself on 4 January without a
+  deploy; a build after `hideFrom` leaves it out. Reuse it for the next closure by changing the dates.

@@ -1242,6 +1242,11 @@ given to the user, and the user will list anything they disagree with afterwards
   verification TXT); a look on a real iPhone; live PayFast details then `SHOP_CHECKOUT = true`;
   removing the `mcp__Sanity` allow rule from `.claude/settings.local.json`; keeping Webtimes (email,
   old site) a month or two before deciding; the Sanity organisation transfer.
+- **`soupertroopers.org/webmail` redirects to `webmail.soupertroopers.org`** (11 December 2026,
+  `public/_redirects`, 302). The old address had worked while the WordPress site was on Webtimes and
+  404'd from the launch, so Kerry couldn't reach webmail to set an out-of-office reply. Outlook can't
+  set one for these mailboxes (IMAP, not Exchange); webmail's Autoresponders can. Repoint or drop the
+  rule when email moves off Webtimes.
 - **Netlify hosting stays on the user's personal plan for now, by choice (12 October).** Kerry and
   Shan don't need Netlify access - they publish from the Studio's Publish button, and Netlify team
   members are a Pro feature anyway. Once production deploys slow to comfortably under the Free

@@ -4,6 +4,14 @@
 # previews (dev--souper-troopers.netlify.app) are untouched and stay the free way to show work.
 https://souper-troopers.netlify.app/*  https://soupertroopers.org/:splat  301!
 
+# Webmail. While the old site was on Webtimes' server, soupertroopers.org/webmail opened the
+# cPanel webmail login; since the October launch it 404'd and Kerry lost her way in (found 11
+# December 2026, when she needed an out-of-office reply). Webmail itself still runs at
+# webmail.soupertroopers.org. 302, not 301, so nothing caches it for good: when email moves off
+# Webtimes this should point at the new provider's webmail, or go.
+/webmail     https://webmail.soupertroopers.org  302!
+/webmail/*   https://webmail.soupertroopers.org  302!
+
 # Redirects from the old WordPress site's addresses (soupertroopers.org until the October 2026
 # launch), so links in Google, press articles and old social posts keep working. Built 2 October
 # 2026 from the old site's own sitemaps (sitemap_index.xml).
